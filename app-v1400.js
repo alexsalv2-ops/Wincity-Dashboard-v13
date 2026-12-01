@@ -1,4 +1,4 @@
-// v14.02 - Virtual: etichetta esplicita Lordo = Raccolta × 4,5%
+// v14.03 - Utile: correzione cambio mese, il 1° usa l'ultimo giorno precedente
 
 // v13.14 - legenda grafico garantita anche su browser/cache precedenti
 (function ensureTrendLegend(){
@@ -258,6 +258,19 @@ function utileSeries(){
 function utileNetto(v){return num(v)*0.5}
 function previousIsoDay(date){
   const d=new Date(date+'T12:00:00'); d.setDate(d.getDate()-1); return isoLocal(d);
+}
+function utileCompetenceDate(sourceDate){
+  const today=new Date(); today.setHours(12,0,0,0);
+  const src=new Date(sourceDate+'T12:00:00');
+  const yesterday=new Date(today); yesterday.setDate(yesterday.getDate()-1);
+
+  // Caso di cambio mese: il 1° del mese il report SIMP può riportare
+  // come "Alla data" l'ultimo giorno del mese precedente. In questo caso
+  // quel giorno è già la competenza corretta e NON va sottratto un altro giorno.
+  if(today.getDate()===1 && isoLocal(yesterday)===sourceDate){
+    return sourceDate;
+  }
+  return previousIsoDay(sourceDate);
 }
 function hasNumericField(obj,key){
   return !!obj && obj[key]!==null && obj[key]!==undefined && obj[key]!=='' && Number.isFinite(Number(obj[key]));
@@ -2954,7 +2967,7 @@ function parseUtilePayload(payload){
       throw new Error('Valori Utile/Bypass fuori intervallo.');
 
     const d=parts[1],sourceDate=`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`;
-    const data=previousIsoDay(sourceDate);
+    const data=utileCompetenceDate(sourceDate);
     return {
       version:'U2',
       data,
@@ -2972,7 +2985,7 @@ function parseUtilePayload(payload){
     const cents=Number(parts[2]);
     if(!Number.isSafeInteger(cents)) throw new Error('Valore Utile cumulativo fuori intervallo.');
     const d=parts[1],sourceDate=`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`;
-    const data=previousIsoDay(sourceDate);
+    const data=utileCompetenceDate(sourceDate);
     return {version:'U1',data,lordo:cents/100,sourceDate,bypassCumulativo:null};
   }
 
